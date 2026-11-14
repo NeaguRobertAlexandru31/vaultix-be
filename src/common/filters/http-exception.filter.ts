@@ -37,7 +37,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       exceptionResponse !== null &&
       'message' in exceptionResponse
         ? (exceptionResponse as { message: string | string[] }).message
-        : String(exceptionResponse);
+        : // eslint-disable-next-line @typescript-eslint/no-base-to-string
+          String(exceptionResponse);
 
     const body: ErrorResponse = {
       statusCode,

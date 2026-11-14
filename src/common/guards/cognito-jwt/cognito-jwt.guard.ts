@@ -56,8 +56,12 @@ export class CognitoJwtGuard implements CanActivate {
   }
 
   private verifyToken(token: string): Promise<CognitoJwtPayload> {
+    const issuer = `https://cognito-idp.${process.env.AWS_COGNITO_REGION}.amazonaws.com/${process.env.AWS_COGNITO_USER_POOL_ID}`;
+
     return new Promise((resolve, reject) => {
-      jwt.verify(token, getKey, { algorithms: ['RS256'] }, (err, decoded) => {
+      // Validazione issuer garantisce che il token venga dal nostro pool Cognito.
+      // audience non viene validato qui perché idToken e accessToken Cognito usano claim diversi (aud vs client_id).
+      jwt.verify(token, getKey, { algorithms: ['RS256'], issuer }, (err, decoded) => {
         if (err) return reject(new UnauthorizedException('Token non valido'));
         resolve(decoded as CognitoJwtPayload);
       });

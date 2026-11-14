@@ -1,0 +1,11 @@
+import * as Joi from 'joi';
+
+export const envValidationSchema = Joi.object({
+  DATABASE_URL: Joi.string().required(),
+  AWS_COGNITO_REGION: Joi.string().required(),
+  AWS_COGNITO_USER_POOL_ID: Joi.string().required(),
+  AWS_COGNITO_CLIENT_ID: Joi.string().required(),
+  CORS_ORIGIN: Joi.string().default('http://localhost:4200'),
+  PORT: Joi.number().default(3000),
+  NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
+});

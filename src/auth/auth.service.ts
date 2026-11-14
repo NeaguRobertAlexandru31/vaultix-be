@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { User } from '@prisma/client';
 
 import { CognitoJwtPayload } from '../common/guards/cognito-jwt/cognito-jwt.guard';
@@ -9,6 +9,10 @@ export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
 
   async syncUser(payload: CognitoJwtPayload): Promise<User> {
+    if (!payload.email) {
+      throw new BadRequestException('Token must contain email claim — use idToken, not accessToken');
+    }
+
     const username = payload['cognito:username'] ?? payload.email;
 
     return this.prisma.user.upsert({

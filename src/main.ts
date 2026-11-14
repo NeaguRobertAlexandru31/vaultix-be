@@ -9,6 +9,15 @@ async function bootstrap(): Promise<void> {
     instrument: ObserveInstrument,
   });
 
+  app.setGlobalPrefix('api');
+
+  app.enableCors({
+    origin: process.env.CORS_ORIGIN ?? 'http://localhost:4200',
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
       .setTitle('Vaultix API')

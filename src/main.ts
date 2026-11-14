@@ -1,15 +1,23 @@
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, Logger, LogLevel } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import { AppModule, ObserveInstrument } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
+const isProd = process.env.NODE_ENV === 'production';
+const logLevels: LogLevel[] = isProd
+  ? ['warn', 'error']
+  : ['log', 'warn', 'error', 'debug', 'verbose'];
+
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
+    logger: logLevels,
   });
+
+  const logger = new Logger('Bootstrap');
 
   app.setGlobalPrefix('api');
 
@@ -36,6 +44,11 @@ async function bootstrap(): Promise<void> {
     SwaggerModule.setup('api/docs', app, document);
   }
 
-  await app.listen(process.env.PORT ?? 3000);
+  const port = process.env.PORT ?? 3000;
+  await app.listen(port);
+  logger.log(`Application running on http://localhost:${port}/api`);
+  if (!isProd) {
+    logger.log(`Swagger UI available at http://localhost:${port}/api/docs`);
+  }
 }
 void bootstrap();

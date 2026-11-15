@@ -35,6 +35,7 @@ model MailBox {
   lastSyncAt        DateTime?
   lastSyncError     String?
 
+  filters           MailBoxFilter[]
   emails            EmailMessage[]
 
   createdAt         DateTime      @default(now())
@@ -43,29 +44,25 @@ model MailBox {
   @@map("mail_boxes")
 }
 
-model Supplier {
+model MailBoxFilter {
   id                String    @id @default(cuid())
-  name              String    @unique
-  category          Category
-  senderAddresses   String[]
-  subjectPattern    String?
-  attachmentPattern String?
-  isActive          Boolean   @default(true)
+  mailBoxId         String
+  mailBox           MailBox   @relation(fields: [mailBoxId], references: [id], onDelete: Cascade)
 
-  emails            EmailMessage[]
+  label             String
+  senderAddress     String
+  attachmentPattern String?
 
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  @@map("suppliers")
+  @@map("mail_box_filters")
 }
 
 model EmailMessage {
   id          String      @id @default(cuid())
   mailBoxId   String
   mailBox     MailBox     @relation(fields: [mailBoxId], references: [id], onDelete: Cascade)
-  supplierId  String?
-  supplier    Supplier?   @relation(fields: [supplierId], references: [id], onDelete: SetNull)
 
   messageId   String
   subject     String
@@ -101,9 +98,3 @@ enum MailBoxStatus {
   ERROR
 }
 
-enum Category {
-  ELECTRICITY
-  GAS
-  INTERNET
-  HIGHWAY
-}

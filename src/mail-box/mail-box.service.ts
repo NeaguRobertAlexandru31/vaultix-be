@@ -1,11 +1,36 @@
 import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { MailBox } from '@prisma/client';
 
 import { CognitoJwtPayload } from '../common/guards/cognito-jwt/cognito-jwt.guard';
 import { encrypt } from '../common/utils/encryption';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMailBoxDto } from './dto/create-mail-box.dto';
+import { CreateMailBoxFilterDto } from './dto/create-mail-box-filter.dto';
+import { MailBoxFilterEntity } from './entities/mail-box-filter.entity';
 import { MailBoxEntity } from './entities/mail-box.entity';
+
+const filterSelect = {
+  id: true,
+  mailBoxId: true,
+  label: true,
+  senderAddress: true,
+  attachmentPattern: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+const mailBoxSelect = {
+  id: true,
+  email: true,
+  imapHost: true,
+  imapPort: true,
+  imapTls: true,
+  status: true,
+  lastSyncAt: true,
+  lastSyncError: true,
+  filters: { select: filterSelect, orderBy: { createdAt: 'asc' as const } },
+  createdAt: true,
+  updatedAt: true,
+} as const;
 
 @Injectable()
 export class MailBoxService {
@@ -24,7 +49,7 @@ export class MailBoxService {
         imapTls: dto.imapTls ?? true,
         encryptedPassword: encrypt(dto.password),
       },
-      select: this.safeSelect(),
+      select: mailBoxSelect,
     });
   }
 
@@ -34,7 +59,7 @@ export class MailBoxService {
 
     return this.prisma.mailBox.findMany({
       where: { userId: user.id },
-      select: this.safeSelect(),
+      select: mailBoxSelect,
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -50,18 +75,40 @@ export class MailBoxService {
     await this.prisma.mailBox.delete({ where: { id } });
   }
 
-  private safeSelect(): Record<keyof Omit<MailBox, 'encryptedPassword' | 'userId'>, true> {
-    return {
-      id: true,
-      email: true,
-      imapHost: true,
-      imapPort: true,
-      imapTls: true,
-      status: true,
-      lastSyncAt: true,
-      lastSyncError: true,
-      createdAt: true,
-      updatedAt: true,
-    };
+  async addFilter(
+    jwtPayload: CognitoJwtPayload,
+    mailBoxId: string,
+    dto: CreateMailBoxFilterDto,
+  ): Promise<MailBoxFilterEntity> {
+    await this.assertOwnership(jwtPayload, mailBoxId);
+
+    return this.prisma.mailBoxFilter.create({
+      data: {
+        mailBoxId,
+        label: dto.label,
+        senderAddress: dto.senderAddress,
+        attachmentPattern: dto.attachmentPattern ?? null,
+      },
+      select: filterSelect,
+    });
+  }
+
+  async removeFilter(jwtPayload: CognitoJwtPayload, mailBoxId: string, filterId: string): Promise<void> {
+    await this.assertOwnership(jwtPayload, mailBoxId);
+
+    const filter = await this.prisma.mailBoxFilter.findUnique({ where: { id: filterId } });
+    if (!filter) throw new NotFoundException('Filter not found');
+    if (filter.mailBoxId !== mailBoxId) throw new ForbiddenException();
+
+    await this.prisma.mailBoxFilter.delete({ where: { id: filterId } });
+  }
+
+  private async assertOwnership(jwtPayload: CognitoJwtPayload, mailBoxId: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { cognitoSub: jwtPayload.sub } });
+    if (!user) throw new UnauthorizedException();
+
+    const mailBox = await this.prisma.mailBox.findUnique({ where: { id: mailBoxId } });
+    if (!mailBox) throw new NotFoundException('Mail box not found');
+    if (mailBox.userId !== user.id) throw new ForbiddenException();
   }
 }

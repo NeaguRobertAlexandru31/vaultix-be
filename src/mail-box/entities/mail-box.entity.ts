@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { MailBoxStatus } from '@prisma/client';
 
+import { MailBoxFilterEntity } from './mail-box-filter.entity';
+
 export class MailBoxEntity {
   @ApiProperty({ example: 'clxyz123' })
   id: string;
@@ -25,6 +27,9 @@ export class MailBoxEntity {
 
   @ApiPropertyOptional({ example: null, nullable: true })
   lastSyncError: string | null;
+
+  @ApiProperty({ type: [MailBoxFilterEntity] })
+  filters: MailBoxFilterEntity[];
 
   @ApiProperty({ example: '2026-11-15T10:00:00.000Z' })
   createdAt: Date;

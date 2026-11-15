@@ -47,19 +47,26 @@ npm run migrate:deploy  # prisma migrate deploy (prod)
 npm run lint            # eslint
 ```
 
-## Flusso aggiornamento API → Postman
+## Flusso aggiornamento API → Postman → Frontend
 
-Ogni volta che aggiungi o modifichi un endpoint, aggiorna Postman con un solo comando:
+Ogni volta che aggiungi o modifichi un endpoint, eseguire in sequenza:
 
+**1. Sul BE** — aggiorna Swagger e Postman:
 ```bash
 npm run api:update
 ```
-
 Internamente fa:
-1. `swagger:export` — legge i decoratori `@nestjs/swagger` sul codice e genera `api/swagger.yaml`
-2. `postman:sync` — carica lo yaml sull'API Postman, aggiornando la collection automaticamente
+1. `swagger:export` — legge i decoratori `@nestjs/swagger` e genera `api/swagger.yaml`
+2. `postman:sync` — carica lo yaml su Postman, aggiornando la collection automaticamente
 
-Non è necessario aprire mai `api/swagger.yaml` direttamente — è solo un file intermedio.
+**2. Sul FE** — rigenera il client TypeScript:
+```bash
+# dalla cartella vaultix-fe
+npm run gen:api
+```
+Copia `api/swagger.yaml` dal BE e rigenera `src/app/core/api/` tramite Orval (servizi Angular + tipi TypeScript).
+
+> Saltare il passo 2 significa avere il FE fuori sincronia con il BE — TypeScript non segnalerà gli endpoint mancanti o modificati.
 
 ## Monitoring — NestJS Observe
 

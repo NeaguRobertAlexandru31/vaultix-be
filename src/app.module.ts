@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module';
 import { CognitoJwtGuard } from './common/guards/cognito-jwt/cognito-jwt.guard';
 import { PrismaModule } from './prisma/prisma.module';
 import { envValidationSchema } from './config/env.validation';
+import { MailBoxModule } from './mail-box/mail-box.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -25,6 +26,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     PrismaModule,
     AuthModule,
+    MailBoxModule,
   ],
   controllers: [AppController],
   providers: [

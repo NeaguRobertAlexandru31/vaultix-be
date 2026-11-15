@@ -9,7 +9,7 @@ Backend NestJS per Vaultix. Gira su **AWS Lambda** in produzione, con **Neon Pos
 | Runtime | NestJS 12 (Node.js) |
 | Deploy prod | AWS Lambda + API Gateway HTTP API |
 | Database | Neon PostgreSQL (serverless, scale-to-zero) |
-| ORM | Prisma 7 con `@neondatabase/serverless` |
+| ORM | Prisma 7 con `@prisma/adapter-pg` (locale/dev), da migrare a `@neondatabase/serverless` per prod Lambda |
 | Auth | AWS Cognito (JWT validato tramite JWKS) |
 
 ## Setup locale
@@ -31,6 +31,9 @@ Vedi `.env.example` per la lista completa. Quelle obbligatorie:
 | `AWS_COGNITO_USER_POOL_ID` | ID del Cognito User Pool |
 | `AWS_COGNITO_CLIENT_ID` | Client ID dell'app Cognito |
 | `POSTMAN_API_KEY` | API key Postman per sync automatico |
+| `CORS_ORIGIN` | Origine CORS ammessa (default: `http://localhost:4200`) |
+| `OBSERVE_APP_KEY` | App key NestJS Observe (monitoring prod) |
+| `OBSERVE_APP_SECRET` | App secret NestJS Observe (monitoring prod) |
 
 ## Comandi
 
@@ -57,6 +60,19 @@ Internamente fa:
 2. `postman:sync` — carica lo yaml sull'API Postman, aggiornando la collection automaticamente
 
 Non è necessario aprire mai `api/swagger.yaml` direttamente — è solo un file intermedio.
+
+## Monitoring — NestJS Observe
+
+Il backend invia trace, errori, log e metriche a [NestJS Observe](https://observe.nestjs.com) tramite `ObserveModule` già configurato in `app.module.ts`.
+
+Per collegare un'istanza: `npx @nestjs/observe link` (scrive `OBSERVE_APP_KEY` e `OBSERVE_APP_SECRET` nel `.env`).
+
+Per analizzare errori o regressioni in produzione, usare il MCP server Observe:
+```bash
+claude mcp add observe --transport http https://observe-api.nestjs.com/mcp
+```
+
+---
 
 ## Auth
 

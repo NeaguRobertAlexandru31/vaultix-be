@@ -8,10 +8,10 @@ export class SyncStatusEntity {
   @ApiProperty({ enum: MailBoxStatus })
   status: MailBoxStatus;
 
-  @ApiPropertyOptional({ example: '2026-11-15T00:01:00.000Z', nullable: true })
+  @ApiPropertyOptional({ type: 'string', example: '2026-11-15T00:01:00.000Z', nullable: true })
   lastSyncAt: Date | null;
 
-  @ApiPropertyOptional({ example: null, nullable: true })
+  @ApiPropertyOptional({ type: 'string', example: null, nullable: true })
   lastSyncError: string | null;
 
   @ApiProperty({ example: 4 })

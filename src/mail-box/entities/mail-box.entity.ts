@@ -22,18 +22,18 @@ export class MailBoxEntity {
   @ApiProperty({ enum: MailBoxStatus, example: MailBoxStatus.PENDING })
   status: MailBoxStatus;
 
-  @ApiPropertyOptional({ example: '2026-11-14T23:01:00.000Z', nullable: true })
+  @ApiPropertyOptional({ type: 'string', example: '2026-11-14T23:01:00.000Z', nullable: true })
   lastSyncAt: Date | null;
 
-  @ApiPropertyOptional({ example: null, nullable: true })
+  @ApiPropertyOptional({ type: 'string', example: null, nullable: true })
   lastSyncError: string | null;
 
   @ApiProperty({ type: [MailBoxFilterEntity] })
   filters: MailBoxFilterEntity[];
 
-  @ApiProperty({ example: '2026-11-15T10:00:00.000Z' })
+  @ApiProperty({ type: 'string', example: '2026-11-15T10:00:00.000Z' })
   createdAt: Date;
 
-  @ApiProperty({ example: '2026-11-15T10:00:00.000Z' })
+  @ApiProperty({ type: 'string', example: '2026-11-15T10:00:00.000Z' })
   updatedAt: Date;
 }

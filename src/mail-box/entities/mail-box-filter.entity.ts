@@ -16,9 +16,9 @@ export class MailBoxFilterEntity {
   @ApiPropertyOptional({ type: 'string', example: '(fattura|bolletta).*\\.pdf$', nullable: true })
   attachmentPattern: string | null;
 
-  @ApiProperty({ example: '2026-11-15T10:00:00.000Z' })
+  @ApiProperty({ type: 'string', example: '2026-11-15T10:00:00.000Z' })
   createdAt: Date;
 
-  @ApiProperty({ example: '2026-11-15T10:00:00.000Z' })
+  @ApiProperty({ type: 'string', example: '2026-11-15T10:00:00.000Z' })
   updatedAt: Date;
 }

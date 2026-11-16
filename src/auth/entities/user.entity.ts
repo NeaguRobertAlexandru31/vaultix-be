@@ -16,9 +16,9 @@ export class UserEntity {
   @ApiProperty({ example: true })
   emailVerified: boolean;
 
-  @ApiProperty({ example: '2026-01-01T00:00:00.000Z' })
+  @ApiProperty({ type: 'string', example: '2026-01-01T00:00:00.000Z' })
   createdAt: Date;
 
-  @ApiProperty({ example: '2026-01-01T00:00:00.000Z' })
+  @ApiProperty({ type: 'string', example: '2026-01-01T00:00:00.000Z' })
   updatedAt: Date;
 }

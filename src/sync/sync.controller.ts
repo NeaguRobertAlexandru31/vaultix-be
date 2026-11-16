@@ -1,9 +1,10 @@
-import { Controller, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
-import type { AuthenticatedRequest } from '../common/guards/cognito-jwt/cognito-jwt.guard';
 import { SyncStatusEntity } from './entities/sync-status.entity';
 import { SyncService } from './sync.service';
+
+// TODO: add ownership check — verify authenticated user owns the mailBox before sync/status
 
 @ApiTags('sync')
 @ApiBearerAuth()
@@ -17,10 +18,7 @@ export class SyncController {
   @ApiResponse({ status: 200, description: 'Sync completed', type: SyncStatusEntity })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Mail box not found' })
-  async sync(
-    @Req() _req: AuthenticatedRequest,
-    @Param('mailBoxId') mailBoxId: string,
-  ): Promise<SyncStatusEntity> {
+  async sync(@Param('mailBoxId') mailBoxId: string): Promise<SyncStatusEntity> {
     return this.syncService.syncMailBox(mailBoxId, true);
   }
 
@@ -29,10 +27,7 @@ export class SyncController {
   @ApiResponse({ status: 200, description: 'Sync status', type: SyncStatusEntity })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Mail box not found' })
-  async status(
-    @Req() _req: AuthenticatedRequest,
-    @Param('mailBoxId') mailBoxId: string,
-  ): Promise<SyncStatusEntity> {
+  async status(@Param('mailBoxId') mailBoxId: string): Promise<SyncStatusEntity> {
     return this.syncService.getSyncStatus(mailBoxId);
   }
 }

@@ -10,7 +10,7 @@
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
-    "start:dev": "nest start --watch",
+    "start:dev": "lsof -ti :3000 | xargs kill -9 2>/dev/null; nest start --watch",
     "kill:dev": "lsof -ti :3000 | xargs kill -9 2>/dev/null; echo 'Port 3000 cleared'",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",

@@ -13,6 +13,7 @@ import { envValidationSchema } from './config/env.validation';
 import { MailBoxModule } from './mail-box/mail-box.module';
 import { SyncModule } from './sync/sync.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
+import { TelegramModule } from './telegram/telegram.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -33,6 +34,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MailBoxModule,
     SyncModule,
     SchedulerModule,
+    TelegramModule,
   ],
   controllers: [AppController],
   providers: [

@@ -7,6 +7,9 @@ export const envValidationSchema = Joi.object({
   AWS_COGNITO_CLIENT_ID: Joi.string().required(),
   CORS_ORIGIN: Joi.string().default('http://localhost:4200'),
   ENCRYPTION_KEY: Joi.string().length(64).required(),
+  TELEGRAM_BOT_TOKEN: Joi.string().required(),
+  TELEGRAM_BOT_USERNAME: Joi.string().required(),
+  TELEGRAM_WEBHOOK_SECRET: Joi.string().min(16).required(),
   PORT: Joi.number().default(3000),
   NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
 });

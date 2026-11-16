@@ -3,6 +3,7 @@ import { ForbiddenException, Injectable, NotFoundException, UnauthorizedExceptio
 import { CognitoJwtPayload } from '../common/guards/cognito-jwt/cognito-jwt.guard';
 import { encrypt } from '../common/utils/encryption';
 import { PrismaService } from '../prisma/prisma.service';
+import { TelegramService } from '../telegram/telegram.service';
 import { CreateMailBoxDto } from './dto/create-mail-box.dto';
 import { CreateMailBoxFilterDto } from './dto/create-mail-box-filter.dto';
 import { MailBoxFilterEntity } from './entities/mail-box-filter.entity';
@@ -34,13 +35,16 @@ const mailBoxSelect = {
 
 @Injectable()
 export class MailBoxService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly telegram: TelegramService,
+  ) {}
 
   async create(jwtPayload: CognitoJwtPayload, dto: CreateMailBoxDto): Promise<MailBoxEntity> {
     const user = await this.prisma.user.findUnique({ where: { cognitoSub: jwtPayload.sub } });
     if (!user) throw new UnauthorizedException();
 
-    return this.prisma.mailBox.create({
+    const mailBox = await this.prisma.mailBox.create({
       data: {
         userId: user.id,
         email: dto.email,
@@ -51,6 +55,10 @@ export class MailBoxService {
       },
       select: mailBoxSelect,
     });
+
+    await this.telegram.notify(user.id, `📬 Casella ${dto.email} aggiunta con successo`);
+
+    return mailBox;
   }
 
   async findAll(jwtPayload: CognitoJwtPayload): Promise<MailBoxEntity[]> {
@@ -73,6 +81,8 @@ export class MailBoxService {
     if (mailBox.userId !== user.id) throw new ForbiddenException();
 
     await this.prisma.mailBox.delete({ where: { id } });
+
+    await this.telegram.notify(user.id, `🗑️ Casella ${mailBox.email} rimossa`);
   }
 
   async addFilter(
@@ -80,9 +90,9 @@ export class MailBoxService {
     mailBoxId: string,
     dto: CreateMailBoxFilterDto,
   ): Promise<MailBoxFilterEntity> {
-    await this.assertOwnership(jwtPayload, mailBoxId);
+    const user = await this.assertOwnership(jwtPayload, mailBoxId);
 
-    return this.prisma.mailBoxFilter.create({
+    const filter = await this.prisma.mailBoxFilter.create({
       data: {
         mailBoxId,
         label: dto.label,
@@ -91,24 +101,33 @@ export class MailBoxService {
       },
       select: filterSelect,
     });
+
+    const mailBox = await this.prisma.mailBox.findUniqueOrThrow({ where: { id: mailBoxId } });
+    await this.telegram.notify(user.id, `🔍 Filtro "${dto.label}" aggiunto su ${mailBox.email}`);
+
+    return filter;
   }
 
   async removeFilter(jwtPayload: CognitoJwtPayload, mailBoxId: string, filterId: string): Promise<void> {
-    await this.assertOwnership(jwtPayload, mailBoxId);
+    const user = await this.assertOwnership(jwtPayload, mailBoxId);
 
     const filter = await this.prisma.mailBoxFilter.findUnique({ where: { id: filterId } });
     if (!filter) throw new NotFoundException('Filter not found');
     if (filter.mailBoxId !== mailBoxId) throw new ForbiddenException();
 
     await this.prisma.mailBoxFilter.delete({ where: { id: filterId } });
+
+    await this.telegram.notify(user.id, `❌ Filtro "${filter.label}" rimosso`);
   }
 
-  private async assertOwnership(jwtPayload: CognitoJwtPayload, mailBoxId: string): Promise<void> {
+  private async assertOwnership(jwtPayload: CognitoJwtPayload, mailBoxId: string) {
     const user = await this.prisma.user.findUnique({ where: { cognitoSub: jwtPayload.sub } });
     if (!user) throw new UnauthorizedException();
 
     const mailBox = await this.prisma.mailBox.findUnique({ where: { id: mailBoxId } });
     if (!mailBox) throw new NotFoundException('Mail box not found');
     if (mailBox.userId !== user.id) throw new ForbiddenException();
+
+    return user;
   }
 }

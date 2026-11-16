@@ -5,15 +5,19 @@ import { simpleParser } from 'mailparser';
 
 import { decrypt } from '../common/utils/encryption';
 import { PrismaService } from '../prisma/prisma.service';
+import { TelegramService } from '../telegram/telegram.service';
 import { SyncStatusEntity } from './entities/sync-status.entity';
 
 @Injectable()
 export class SyncService {
   private readonly logger = new Logger(SyncService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly telegram: TelegramService,
+  ) {}
 
-  async syncMailBox(mailBoxId: string, fullSync = false): Promise<SyncStatusEntity> {
+  async syncMailBox(mailBoxId: string, fullSync = false, silent = false): Promise<SyncStatusEntity> {
     const mailBox = await this.prisma.mailBox.findUnique({
       where: { id: mailBoxId },
       include: { filters: true },
@@ -32,6 +36,18 @@ export class SyncService {
         where: { id: mailBoxId },
         data: { status: 'ACTIVE', lastSyncAt: new Date(), lastSyncError: null },
       });
+
+      if (!silent) {
+        const msg = emailsNew > 0
+          ? `📎 ${emailsNew} nuov${emailsNew === 1 ? 'o allegato trovato' : 'i allegati trovati'} su ${mailBox.email}`
+          : `✅ Sync completata su ${mailBox.email}: nessun nuovo allegato`;
+        await this.telegram.notify(mailBox.userId, msg);
+      } else if (emailsNew > 0) {
+        await this.telegram.notify(
+          mailBox.userId,
+          `📎 ${emailsNew} nuov${emailsNew === 1 ? 'o allegato trovato' : 'i allegati trovati'} su ${mailBox.email}`,
+        );
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.error(`Sync failed for mailBox ${mailBoxId}: ${message}`);
@@ -40,6 +56,11 @@ export class SyncService {
         where: { id: mailBoxId },
         data: { status: 'ERROR', lastSyncError: message },
       });
+
+      await this.telegram.notify(
+        mailBox.userId,
+        `⚠️ Errore sincronizzazione ${mailBox.email}: ${message}`,
+      );
     }
 
     const updated = await this.prisma.mailBox.findUniqueOrThrow({ where: { id: mailBoxId } });
@@ -74,7 +95,7 @@ export class SyncService {
       include: { filters: true },
     });
     for (const mb of mailBoxes) {
-      await this.syncMailBox(mb.id);
+      await this.syncMailBox(mb.id, false, true);
     }
   }
 

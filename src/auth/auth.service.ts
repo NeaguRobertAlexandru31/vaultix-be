@@ -44,6 +44,24 @@ export class AuthService {
     return this.toEntity(user);
   }
 
+  async unlinkTelegram(payload: CognitoJwtPayload): Promise<UserEntity> {
+    const user = await this.prisma.user.findUnique({ where: { cognitoSub: payload.sub } });
+    if (!user) throw new BadRequestException('User not found');
+
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { encryptedTelegramChatId: null, telegramLinked: false },
+    });
+
+    return this.toEntity(updated);
+  }
+
+  async getUserByJwt(payload: CognitoJwtPayload) {
+    const user = await this.prisma.user.findUnique({ where: { cognitoSub: payload.sub } });
+    if (!user) throw new BadRequestException('User not found');
+    return user;
+  }
+
   async updateProfile(payload: CognitoJwtPayload, dto: UpdateProfileDto): Promise<UserEntity> {
     const user = await this.prisma.user.findUnique({ where: { cognitoSub: payload.sub } });
     if (!user) throw new BadRequestException('User not found');

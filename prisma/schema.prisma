@@ -7,13 +7,17 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  cognitoSub    String    @unique
-  email         String    @unique
-  username      String
-  emailVerified Boolean   @default(false)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id                       String    @id @default(cuid())
+  cognitoSub               String    @unique
+  email                    String    @unique
+  username                 String
+  emailVerified            Boolean   @default(false)
+  encryptedPhoneNumber     String?
+  encryptedTelegramChatId  String?
+  telegramLinked           Boolean   @default(false)
+  notificationsEnabled     Boolean   @default(false)
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
 
   mailBoxes     MailBox[]
 

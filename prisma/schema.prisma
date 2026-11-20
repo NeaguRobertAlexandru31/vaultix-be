@@ -95,22 +95,23 @@ model EmailMessage {
 }
 
 model Attachment {
-  id          String       @id @default(cuid())
-  emailId     String
-  email       EmailMessage @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  id        String       @id @default(cuid())
+  emailId   String
+  email     EmailMessage @relation(fields: [emailId], references: [id], onDelete: Cascade)
 
-  filename    String
-  mimeType    String
-  sizeBytes   Int
-  storagePath String?
+  filename  String
+  mimeType  String
+  sizeBytes Int
+  s3Key     String?
 
-  createdAt   DateTime     @default(now())
+  createdAt DateTime     @default(now())
 
   @@map("attachments")
 }
 
 enum MailBoxStatus {
   PENDING
+  SYNCING
   ACTIVE
   ERROR
 }

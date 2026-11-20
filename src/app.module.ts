@@ -14,6 +14,8 @@ import { MailBoxModule } from './mail-box/mail-box.module';
 import { SyncModule } from './sync/sync.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
 import { TelegramModule } from './telegram/telegram.module';
+import { S3Module } from './s3/s3.module';
+import { InvoicesModule } from './invoices/invoices.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -35,6 +37,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     SyncModule,
     SchedulerModule,
     TelegramModule,
+    S3Module,
+    InvoicesModule,
   ],
   controllers: [AppController],
   providers: [

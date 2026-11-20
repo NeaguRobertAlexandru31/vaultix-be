@@ -5,6 +5,7 @@ import { simpleParser } from 'mailparser';
 
 import { decrypt } from '../common/utils/encryption';
 import { PrismaService } from '../prisma/prisma.service';
+import { S3Service } from '../s3/s3.service';
 import { TelegramService } from '../telegram/telegram.service';
 import { SyncStatusEntity } from './entities/sync-status.entity';
 
@@ -14,6 +15,7 @@ export class SyncService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly s3: S3Service,
     private readonly telegram: TelegramService,
   ) {}
 
@@ -23,6 +25,11 @@ export class SyncService {
       include: { filters: true },
     });
     if (!mailBox) throw new NotFoundException('Mail box not found');
+
+    await this.prisma.mailBox.update({
+      where: { id: mailBoxId },
+      data: { status: 'SYNCING' },
+    });
 
     let emailsFound = 0;
     let emailsNew = 0;
@@ -91,7 +98,7 @@ export class SyncService {
 
   async syncAllActive(): Promise<void> {
     const mailBoxes = await this.prisma.mailBox.findMany({
-      where: { status: { not: 'PENDING' } },
+      where: { status: { notIn: ['PENDING', 'SYNCING'] } },
       include: { filters: true },
     });
     for (const mb of mailBoxes) {
@@ -168,15 +175,22 @@ export class SyncService {
               return true;
             });
 
-            if (pdfs.length > 0) {
-              await this.prisma.attachment.createMany({
-                data: pdfs.map((a: { contentType: string; filename?: string; size: number }) => ({
+            for (const a of pdfs as { contentType: string; filename?: string; size: number; content: Buffer }[]) {
+              const filename = a.filename ?? 'allegato.pdf';
+              const s3Key = `${mailBox.userId}/${mailBox.id}/${emailRecord.id}/${filename}`;
+              try {
+                await this.s3.upload(s3Key, a.content, a.contentType);
+              } catch (uploadErr) {
+                this.logger.error(`S3 upload failed for ${s3Key}: ${uploadErr}`);
+              }
+              await this.prisma.attachment.create({
+                data: {
                   emailId: emailRecord.id,
-                  filename: a.filename ?? 'allegato.pdf',
+                  filename,
                   mimeType: a.contentType,
                   sizeBytes: a.size,
-                  storagePath: null,
-                })),
+                  s3Key,
+                },
               });
             }
           }

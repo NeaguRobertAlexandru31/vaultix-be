@@ -10,6 +10,9 @@ import { UserEntity } from './entities/user.entity';
 export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
 
+  // Chiamato dal FE dopo il primo login con Cognito.
+  // Idempotente: crea il record User se non esiste, aggiorna email/username se esiste già.
+  // Richiede l'idToken (non l'accessToken) perché solo il primo contiene il claim 'email'.
   async syncUser(payload: CognitoJwtPayload): Promise<UserEntity> {
     if (!payload.email) {
       throw new BadRequestException('Token must contain email claim — use idToken, not accessToken');
@@ -17,6 +20,7 @@ export class AuthService {
 
     const username = payload['cognito:username'] ?? payload.email;
 
+    // upsert: INSERT ... ON CONFLICT (cognitoSub) DO UPDATE
     const user = await this.prisma.user.upsert({
       where: { cognitoSub: payload.sub },
       update: {
@@ -66,6 +70,8 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { cognitoSub: payload.sub } });
     if (!user) throw new BadRequestException('User not found');
 
+    // Costruisce dinamicamente solo i campi presenti nel DTO per evitare sovrascritture indesiderate.
+    // phoneNumber: null = cancella il numero; stringa = cifra e salva; undefined = non toccare.
     const data: Record<string, unknown> = {};
 
     if (dto.phoneNumber !== undefined) {
@@ -84,6 +90,8 @@ export class AuthService {
     return this.toEntity(updated);
   }
 
+  // Converte il record DB (con campi encrypted) nella Entity pubblica (con dati in chiaro).
+  // Punto unico dove avviene la decifratura — mai restituire encryptedPhoneNumber al client.
   private toEntity(user: {
     id: string;
     cognitoSub: string;

@@ -12,6 +12,7 @@ export const envValidationSchema = Joi.object({
   TELEGRAM_WEBHOOK_SECRET: Joi.string().min(16).required(),
   AWS_S3_BUCKET: Joi.string().required(),
   AWS_S3_REGION: Joi.string().required(),
+  AWS_TEXTRACT_REGION: Joi.string().optional(),
   AWS_ACCESS_KEY_ID: Joi.string().required(),
   AWS_SECRET_ACCESS_KEY: Joi.string().required(),
   PORT: Joi.number().default(3000),

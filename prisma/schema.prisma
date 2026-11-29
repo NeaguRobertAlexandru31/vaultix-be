@@ -95,18 +95,41 @@ model EmailMessage {
 }
 
 model Attachment {
-  id        String       @id @default(cuid())
-  emailId   String
-  email     EmailMessage @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  id         String        @id @default(cuid())
+  emailId    String
+  email      EmailMessage  @relation(fields: [emailId], references: [id], onDelete: Cascade)
 
-  filename  String
-  mimeType  String
-  sizeBytes Int
-  s3Key     String?
+  filename   String
+  mimeType   String
+  sizeBytes  Int
+  s3Key      String?
 
-  createdAt DateTime     @default(now())
+  scanStatus ScanStatus    @default(PENDING)
+  ocrResult  OcrResult?
+
+  createdAt  DateTime      @default(now())
 
   @@map("attachments")
+}
+
+model OcrResult {
+  id           String     @id @default(cuid())
+  attachmentId String     @unique
+  attachment   Attachment @relation(fields: [attachmentId], references: [id], onDelete: Cascade)
+
+  fields       Json
+  rawResponse  Json?
+
+  createdAt    DateTime   @default(now())
+
+  @@map("ocr_results")
+}
+
+enum ScanStatus {
+  PENDING
+  SCANNING
+  DONE
+  ERROR
 }
 
 enum MailBoxStatus {

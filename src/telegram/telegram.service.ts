@@ -13,12 +13,15 @@ export class TelegramService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  // Genera un token monouso per collegare Telegram.
+  // Il FE mostra il deepLink come QR code — l'utente lo scansiona con Telegram.
+  // Prima di generare, cancella i token precedenti non ancora usati (un token attivo per volta).
   async generateLinkToken(userId: string): Promise<{ token: string; deepLink: string }> {
     await this.prisma.telegramLinkToken.deleteMany({
       where: { userId, used: false },
     });
 
-    const token = randomBytes(16).toString('hex');
+    const token = randomBytes(16).toString('hex'); // 32 caratteri hex, crittograficamente sicuro
     const expiresAt = new Date(Date.now() + LINK_TOKEN_TTL_MS);
 
     await this.prisma.telegramLinkToken.create({
@@ -26,11 +29,14 @@ export class TelegramService {
     });
 
     const botUsername = process.env.TELEGRAM_BOT_USERNAME ?? 'VaultixBot';
+    // Telegram deep link: apre il bot e invia automaticamente "/start <token>"
     const deepLink = `https://t.me/${botUsername}?start=${token}`;
 
     return { token, deepLink };
   }
 
+  // Webhook chiamato da Telegram quando l'utente invia un messaggio al bot.
+  // Il secret nell'header X-Telegram-Bot-Api-Secret-Token previene richieste non autorizzate.
   async handleWebhook(body: TelegramUpdate, secret: string): Promise<void> {
     if (secret !== process.env.TELEGRAM_WEBHOOK_SECRET) {
       throw new UnauthorizedException('Invalid webhook secret');
@@ -41,12 +47,15 @@ export class TelegramService {
 
     const text = message.text.trim();
 
+    // Telegram invia "/start <token>" quando l'utente clicca sul deepLink del QR
     if (text.startsWith('/start ')) {
       const token = text.slice(7).trim();
       await this.linkUser(token, String(message.chat.id));
     }
   }
 
+  // Invia una notifica all'utente se ha Telegram collegato e le notifiche abilitate.
+  // Usato da sync, mail-box e scheduler per comunicare eventi importanti.
   async notify(userId: string, message: string): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user?.telegramLinked || !user.encryptedTelegramChatId || !user.notificationsEnabled) return;
@@ -63,6 +72,8 @@ export class TelegramService {
       return;
     }
 
+    // Transazione atomica: aggiorna l'utente E marca il token come usato in un colpo solo.
+    // Evita la race condition in cui due richieste simultanee collegassero due chat diverse.
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: record.userId },

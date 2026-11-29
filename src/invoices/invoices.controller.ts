@@ -1,8 +1,8 @@
-import { Controller, Get, Param, Req } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import type { AuthenticatedRequest } from '../common/guards/cognito-jwt/cognito-jwt.guard';
-import { InvoiceEntity, InvoiceUrlEntity } from './entities/invoice.entity';
+import { InvoiceEntity, InvoiceUrlEntity, OcrResultEntity } from './entities/invoice.entity';
 import { InvoicesService } from './invoices.service';
 
 @ApiTags('invoices')
@@ -29,5 +29,30 @@ export class InvoicesController {
     @Param('id') id: string,
   ): Promise<InvoiceUrlEntity> {
     return this.invoicesService.getUrl(req.user, id);
+  }
+
+  @Post(':id/scan')
+  @HttpCode(202)
+  @ApiOperation({ summary: 'Trigger OCR scan via AWS Textract for an invoice (async)' })
+  @ApiResponse({ status: 202, description: 'Scan started' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Invoice not found' })
+  async scan(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ): Promise<void> {
+    return this.invoicesService.scan(req.user, id);
+  }
+
+  @Get(':id/ocr')
+  @ApiOperation({ summary: 'Get OCR scan status and extracted fields for an invoice' })
+  @ApiResponse({ status: 200, description: 'OCR result', type: OcrResultEntity })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Invoice not found' })
+  async getOcr(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ): Promise<OcrResultEntity> {
+    return this.invoicesService.getOcr(req.user, id);
   }
 }

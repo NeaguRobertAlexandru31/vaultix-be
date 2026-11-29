@@ -1,5 +1,24 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+export class OcrFieldEntity {
+  @ApiProperty()
+  key: string;
+
+  @ApiProperty()
+  value: string;
+
+  @ApiProperty({ description: 'Confidence score 0-100' })
+  confidence: number;
+}
+
+export class OcrResultEntity {
+  @ApiProperty({ enum: ['PENDING', 'SCANNING', 'DONE', 'ERROR'] })
+  scanStatus: string;
+
+  @ApiPropertyOptional({ type: [OcrFieldEntity] })
+  fields?: OcrFieldEntity[];
+}
+
 export class InvoiceEntity {
   @ApiProperty()
   id: string;

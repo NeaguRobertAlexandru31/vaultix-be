@@ -60,7 +60,13 @@ export class SyncService implements OnModuleInit {
 
       await this.prisma.mailBox.update({
         where: { id: mailBoxId },
-        data: { status: 'ACTIVE', lastSyncAt: new Date(), lastSyncError: null },
+        data: {
+          status: 'ACTIVE',
+          lastSyncAt: new Date(),
+          lastSyncError: null,
+          emailsTotal: { increment: emailsNew },
+          lastSyncEmailsNew: emailsNew,
+        },
       });
 
       if (!silent) {

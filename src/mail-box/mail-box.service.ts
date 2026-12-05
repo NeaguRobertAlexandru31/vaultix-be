@@ -28,6 +28,8 @@ const mailBoxSelect = {
   status: true,
   lastSyncAt: true,
   lastSyncError: true,
+  emailsTotal: true,
+  lastSyncEmailsNew: true,
   filters: { select: filterSelect, orderBy: { createdAt: 'asc' as const } },
   createdAt: true,
   updatedAt: true,

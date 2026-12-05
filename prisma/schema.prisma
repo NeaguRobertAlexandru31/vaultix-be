@@ -51,6 +51,8 @@ model MailBox {
   status            MailBoxStatus @default(PENDING)
   lastSyncAt        DateTime?
   lastSyncError     String?
+  emailsTotal       Int           @default(0)
+  lastSyncEmailsNew Int           @default(0)
 
   filters           MailBoxFilter[]
   emails            EmailMessage[]

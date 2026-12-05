@@ -28,6 +28,12 @@ export class MailBoxEntity {
   @ApiPropertyOptional({ type: 'string', example: null, nullable: true })
   lastSyncError: string | null;
 
+  @ApiProperty({ example: 142 })
+  emailsTotal: number;
+
+  @ApiProperty({ example: 5 })
+  lastSyncEmailsNew: number;
+
   @ApiProperty({ type: [MailBoxFilterEntity] })
   filters: MailBoxFilterEntity[];
 
